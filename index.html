@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AARAMBH Player Auction</title>
+    <!-- External Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Keep overall dark background */
+            color: #e2e8f0;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+        }
+        /* --- Front Page Styles --- */
+        #front-page {
+            min-height: 100vh;
+            display: flex; /* Use Flexbox for centering the container */
+            align-items: center;
+            justify-content: center; /* Center the container */
+            padding: 1rem; /* Padding around the container */
+            background-color: #0f172a; /* Solid dark background for the full page */
+        }
+
+        /* Container with shadow and solid background, NO image */
+        .front-page-container {
+             background-color: rgba(30, 41, 59, 0.9); /* slate-800 slightly more opaque */
+            border-radius: 1rem; /* rounded-2xl */
+            padding: 2rem;   /* p-8 */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -4px rgba(0, 0, 0, 0.3); /* shadow-xl */
+            max-width: 600px; /* Adjust width as needed */
+            width: 100%;
+            display: flex; /* Use flexbox internally */
+            flex-direction: column; /* Stack items vertically */
+            min-height: 70vh; /* Give it some minimum height */
+        }
+
+        /* Text content area (logo, title, description) */
+        #front-page-text-content {
+            flex-grow: 1; /* Allow this section to take up available space */
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* Vertically center the text content */
+            align-items: center; /* Horizontally center content */
+            text-align: center; /* Center text within this block */
+            margin-bottom: 2rem; /* Space before login options */
+        }
+
+
+        /* --- Existing Styles --- */
+        .nav-item {
+            transition: all 0.2s ease-in-out;
+            position: relative; display: flex;
+            justify-content: space-between; align-items: center;
+        }
+        .nav-item.active { background-color: #4f46e5; color: white; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); }
+        .nav-item:hover:not(.active) { background-color: #1e293b; }
+        .status-available { background-color: #22c55e; color: #ffffff; }
+        .status-sold { background-color: #ef4444; color: #ffffff; }
+        .status-unsold { background-color: #64748b; color: #ffffff; }
+        .roster-count { background-color: #334155; color: #cbd5e1; font-size: 0.7rem; font-weight: bold; padding: 0.1rem 0.4rem; border-radius: 0.5rem; min-width: 1.5rem; text-align: center; }
+        .nav-item.active .roster-count { background-color: rgba(255, 255, 255, 0.2); color: white; }
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.7); backdrop-filter: blur(5px); align-items: center; justify-content: center; }
+        .modal-content { position: relative; margin: auto; padding: 2rem; width: 90%; max-width: 500px; animation: fadeIn 0.3s; background-color: #1e293b; border-radius: 0.75rem; border: 1px solid #334155; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        #playerDetailModal .modal-content { max-width: 400px; }
+        #addPlayerModal .modal-content { max-width: 500px; } /* Slightly wider for the form */
+        #confirmationModal .modal-content { max-width: 450px; }
+        #detail-player-image { width: 128px; height: 128px; border: 4px solid #334155; object-fit: cover; }
+        .player-card-image { object-fit: cover; }
+        .loader { border: 4px solid #3b3f4f; border-top: 4px solid #4f46e5; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 2rem auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .filter-btn { transition: all 0.2s ease-in-out; }
+        .filter-btn.active { background-color: #4f46e5 !important; color: white !important; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Updated Front Page / Hero Section -->
+    <div id="front-page" class="flex items-center justify-center p-4 min-h-screen">
+        <div class="front-page-container w-full flex flex-col"> <!-- Container with shadow and flex column -->
+
+            <!-- Vertically Centered Text Content -->
+            <div id="front-page-text-content" class="flex-grow flex flex-col justify-center items-center">
+                <div class="flex items-center gap-2 mb-4 justify-center">
+                     <img src="https://aarambh-pi.vercel.app/_next/image?url=%2Fatharv_logo.png&w=2048&q=75" alt="AARAMBH Logo" class="h-24 md:h-28" onerror="this.style.display='none';">
+                     <h1 class="text-4xl md:text-5xl font-bold text-white text-center leading-tight">
+                        AARAMBH<br>Player Auction
+                     </h1>
+                </div>
+
+                <p class="text-slate-300 text-sm md:text-base leading-relaxed text-center max-w-lg">
+                    Aarambh is a two-day sports festival held annually in October at IIIT Naya Raipur... Aarambh unites our campus, creating unforgettable moments!
+                </p>
+            </div>
+
+            <!-- Login Area (at the bottom) -->
+            <div class="mt-auto"> <!-- Push login to bottom -->
+                <!-- Initial Buttons -->
+                <div id="initial-buttons" class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button id="guest-login" class="flex-1 bg-slate-600 hover:bg-slate-700 text-white font-bold py-3 px-6 rounded-lg transition-colors text-lg">Enter as Guest</button>
+                    <button id="show-admin-login-btn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition-colors text-lg">Enter as Admin</button>
+                </div>
+
+                <!-- Hidden Admin Login Form -->
+                <div id="admin-login-fields" style="display: none;">
+                    <form id="login-form">
+                        <div class="space-y-4 mb-4">
+                            <div>
+                                 <label for="adminId" class="sr-only">Admin ID</label>
+                                <input type="text" id="adminId" placeholder="Admin ID" class="w-full bg-slate-700/80 text-white border border-slate-600 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-slate-400" required>
+                            </div>
+                            <div>
+                                 <label for="adminPassword" class="sr-only">Password</label>
+                                <input type="password" id="adminPassword" placeholder="Password" class="w-full bg-slate-700/80 text-white border border-slate-600 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-slate-400" required>
+                            </div>
+                        </div>
+                        <p id="login-error" class="text-red-400 text-sm mb-4 text-center h-4"></p>
+                        <div class="flex flex-col sm:flex-row gap-4">
+                             <button type="button" id="cancel-admin-login-btn" class="flex-1 bg-slate-600 hover:bg-slate-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Back</button>
+                             <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Login</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="main-app" class="min-h-screen flex flex-col lg:flex-row" style="display: none;">
+        <!-- Sidebar -->
+        <aside class="w-full lg:w-64 bg-slate-900 p-4 lg:p-6 lg:min-h-screen flex flex-col">
+            <div class="flex items-center mb-8 gap-3">
+                 <img src="https://aarambh-pi.vercel.app/_next/image?url=%2Fatharv_logo.png&w=2048&q=75" alt="AARAMBH Logo" class="h-10" onerror="this.outerHTML='<div class=`h-10 w-10 flex items-center justify-center text-slate-400 text-xl`>A</div>'">
+                 <h1 class="text-xl font-bold text-white">AARAMBH</h1>
+            </div>
+            <nav id="navigation" class="space-y-2 flex-grow">
+                 <a href="#" data-view="all" class="nav-item active px-4 py-2.5 rounded-lg">
+                    <span><i class="fa-solid fa-users w-6 text-center"></i><span class="ml-3">All Players</span></span>
+                 </a>
+                 <a href="#" data-view="Renegades" class="nav-item px-4 py-2.5 rounded-lg">
+                    <span><i class="fa-solid fa-shield-halved w-6 text-center"></i><span class="ml-3">Renegades</span></span>
+                    <span id="count-Renegades" class="roster-count">0</span>
+                 </a>
+                 <a href="#" data-view="Titans" class="nav-item px-4 py-2.5 rounded-lg">
+                     <span><i class="fa-solid fa-shield-halved w-6 text-center"></i><span class="ml-3">Titans</span></span>
+                     <span id="count-Titans" class="roster-count">0</span>
+                 </a>
+                 <a href="#" data-view="Mavericks" class="nav-item px-4 py-2.5 rounded-lg">
+                     <span><i class="fa-solid fa-shield-halved w-6 text-center"></i><span class="ml-3">Mavericks</span></span>
+                     <span id="count-Mavericks" class="roster-count">0</span>
+                 </a>
+                 <a href="#" data-view="Spartans" class="nav-item px-4 py-2.5 rounded-lg">
+                     <span><i class="fa-solid fa-shield-halved w-6 text-center"></i><span class="ml-3">Spartans</span></span>
+                     <span id="count-Spartans" class="roster-count">0</span>
+                 </a>
+                 <a href="#" data-view="unsold" class="nav-item px-4 py-2.5 rounded-lg">
+                     <span><i class="fa-solid fa-user-slash w-6 text-center"></i><span class="ml-3">Unsold Players</span></span>
+                 </a>
+            </nav>
+            <!-- Statistics Panel -->
+            <div id="stats-panel" class="mt-6 pt-4 border-t border-slate-700 text-xs text-slate-400 space-y-2">
+                <h3 class="text-sm font-semibold text-slate-300 mb-3">Auction Stats</h3>
+                <div class="flex justify-between"><span>Total Players:</span> <span id="stat-total" class="font-medium text-slate-200">0</span></div>
+                <div class="flex justify-between"><span>Available:</span> <span id="stat-available" class="font-medium text-green-400">0</span></div>
+                <div class="flex justify-between"><span>Sold:</span> <span id="stat-sold" class="font-medium text-red-400">0</span></div>
+                <div class="flex justify-between"><span>Unsold:</span> <span id="stat-unsold" class="font-medium text-slate-500">0</span></div>
+                <hr class="border-slate-700 my-2">
+                 <div id="team-stats-container"> <!-- Populated by JS --> </div>
+            </div>
+            <!-- Export Button -->
+            <div class="mt-4 pt-4 border-t border-slate-700">
+                <button id="export-csv" style="display: none;" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg transition-colors flex items-center justify-center">
+                    <i class="fa-solid fa-file-csv mr-2"></i> Export to CSV
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-4 sm:p-6 lg:p-8">
+            <header class="mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div id="view-title-container">
+                    <h2 id="view-title" class="text-3xl font-bold text-white mb-4 md:mb-0">All Players</h2>
+                </div>
+                <div class="w-full md:w-auto flex flex-col md:flex-row gap-4 items-center">
+                    <!-- Add Player Button -->
+                    <button id="add-player-btn" style="display: none;" class="w-full md:w-auto bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-5 rounded-lg transition-colors flex items-center justify-center">
+                        <i class="fa-solid fa-plus mr-2"></i> Add Player
+                    </button>
+                    <button id="random-player-btn" style="display: none;" class="w-full md:w-auto bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-5 rounded-lg transition-colors flex items-center justify-center">
+                        <i class="fa-solid fa-dice mr-2"></i> Pick Random Player
+                    </button>
+                     <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3"> <i class="fas fa-search text-slate-400"></i> </span>
+                        <input type="text" id="search-bar" placeholder="Search by name or games..." class="w-full md:w-64 bg-slate-800 text-white border border-slate-700 rounded-lg py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                     </div>
+                </div>
+            </header>
+            <!-- Game Filters (Only shown for 'All Players' view) -->
+            <div id="game-filters" class="mb-4 flex flex-wrap gap-2" style="display: none;">
+                <!-- Filter buttons will be added here by JS -->
+            </div>
+            <div id="content-area" class="bg-slate-900 p-4 rounded-xl shadow-lg min-h-[70vh]">
+                 <div id="loading-indicator" class="text-center p-8"> <div class="loader"></div> <p class="text-slate-400">Loading player data...</p> </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Update Player Modal -->
+    <div id="updateModal" class="modal">
+        <div class="modal-content">
+             <div class="flex justify-between items-center mb-4"> <h3 id="modal-title" class="text-xl font-bold text-white">Update Player Status</h3> <button id="closeModal" class="text-slate-400 hover:text-white">&times;</button> </div>
+            <form id="update-form">
+                 <input type="hidden" id="modal-player-id">
+                <div class="mb-4"> <label class="block text-sm font-medium text-slate-300 mb-2">Status</label> <select id="modal-status" class="w-full bg-slate-700 text-white border border-slate-600 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"> <option value="Available">Available</option> <option value="Sold">Sold</option> <option value="Unsold">Unsold</option> </select> </div>
+                <div id="sold-fields" class="hidden space-y-4">
+                     <div> <label for="modal-team" class="block text-sm font-medium text-slate-300 mb-2">Sold to Team</label> <select id="modal-team" class="w-full bg-slate-700 text-white border border-slate-600 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"> <option value="">Select Team</option> <option value="Renegades">Renegades</option> <option value="Titans">Titans</option> <option value="Mavericks">Mavericks</option> <option value="Spartans">Spartans</option> </select> </div>
+                     <div> <label for="modal-points" class="block text-sm font-medium text-slate-300 mb-2">Final Bid Points</label> <input type="number" id="modal-points" placeholder="Enter final points" min="0" class="w-full bg-slate-700 text-white border border-slate-600 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"> </div>
+                </div>
+                <div class="mt-6 flex justify-end"> <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg transition-colors">Save Changes</button> </div>
+            </form>
+        </div>
+    </div>
+
+     <!-- Add Player Modal -->
+    <div id="addPlayerModal" class="modal">
+        <div class="modal-content">
+             <div class="flex justify-between items-center mb-6"> <h3 class="text-xl font-bold text-white">Add New Player</h3> <button id="closeAddPlayerModal" class="text-slate-400 hover:text-white text-2xl">&times;</button> </div>
+            <form id="add-player-form">
+                 <div class="space-y-4">
+                     <div> <label for="add-player-name" class="block text-sm font-medium text-slate-300 mb-1">Player Name</label> <input type="text" id="add-player-name" class="w-full bg-slate-700 text-white border border-slate-600 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" required> </div>
+                     <div> <label for="add-player-games" class="block text-sm font-medium text-slate-300 mb-1">Games</label> <input type="text" id="add-player-games" class="w-full bg-slate-700 text-white border border-slate-600 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" required> </div>
+                     <div> <label for="add-player-base-points" class="block text-sm font-medium text-slate-300 mb-1">Base Points</label> <input type="number" id="add-player-base-points" value="0" min="0" class="w-full bg-slate-700 text-white border border-slate-600 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" required> </div>
+                     <div> <label for="add-player-image-url" class="block text-sm font-medium text-slate-300 mb-1">Image URL (Optional)</label> <input type="url" id="add-player-image-url" placeholder="https://example.com/image.png" class="w-full bg-slate-700 text-white border border-slate-600 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"> </div>
+                 </div>
+                 <div class="mt-6 flex justify-end"> <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg transition-colors">Add Player</button> </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Player Detail Modal -->
+    <div id="playerDetailModal" class="modal">
+        <div class="modal-content">
+            <button id="closeDetailModal" class="absolute top-4 right-5 text-2xl text-slate-400 hover:text-white">&times;</button>
+            <div class="flex flex-col items-center">
+                <img id="detail-player-image" src="https://placehold.co/128x128/1e293b/94a3b8?text=?" alt="Player Photo" class="rounded-full object-cover mb-4">
+                <h3 id="detail-player-name" class="text-3xl font-bold text-white mb-1">Player Name</h3>
+                <p id="detail-player-games" class="text-lg text-indigo-400 mb-6">Games</p>
+                <div class="w-full space-y-3 text-lg">
+                    <div class="flex justify-between items-center bg-slate-700/50 px-4 py-3 rounded-lg"> <span class="text-slate-400">Base Points:</span> <span id="detail-base-points" class="font-semibold text-white">0</span> </div>
+                    <div class="flex justify-between items-center bg-slate-700/50 px-4 py-3 rounded-lg"> <span class="text-slate-400">Status:</span> <span id="detail-player-status" class="px-3 py-1 text-sm font-semibold rounded-full">STATUS</span> </div>
+                </div>
+                <button id="detail-update-btn" style="display: none;" class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-lg transition-colors"> Update Status </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Modal -->
+    <div id="messageModal" class="modal">
+        <div class="modal-content max-w-sm">
+            <div class="text-center p-4"> <p id="message-text" class="text-lg text-white">Message goes here.</p> <button id="closeMessageModal" class="mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg transition-colors">OK</button> </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script type="module">
+        // Imports
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, doc, onSnapshot, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        // Configs
+        const firebaseConfig = { apiKey: "AIzaSyDChGV-hI9e0rffZo0tkMojZvvAl72OU14", authDomain: "aarambh-iiitnr.firebaseapp.com", projectId: "aarambh-iiitnr", storageBucket: "aarambh-iiitnr.appspot.com", messagingSenderId: "465122786447", appId: "1:465122786447:web:0c45b6016919730333c4fa", measurementId: "G-DJV6JB2YCG" };
+        const appId = 'aaram-auction-2024';
+        const ADMIN_ID = "admin"; const ADMIN_PASSWORD = "password123";
+        const TEAM_BUDGET = 150000; const TEAM_NAMES = ["Renegades", "Titans", "Mavericks", "Spartans"];
+        const DEFAULT_AVATAR = "https://placehold.co/128x128/1e293b/94a3b8?text=?";
+
+        // Firebase Init
+        const app = initializeApp(firebaseConfig); const db = getFirestore(app); const auth = getAuth(app);
+
+        // Global State
+        let players = []; let currentView = 'all'; let currentSearch = ''; let currentGameFilter = 'All';
+        let unsubscribe = null; let isAdmin = false; let teamBudgets = {}; let initialLoadComplete = false;
+
+        // DOM Elements
+        const frontPage = document.getElementById('front-page');
+        const mainAppContainer = document.getElementById('main-app'); const contentArea = document.getElementById('content-area');
+        const navigation = document.getElementById('navigation'); const viewTitleContainer = document.getElementById('view-title-container');
+        const searchBar = document.getElementById('search-bar'); const exportCsvBtn = document.getElementById('export-csv');
+        const randomPlayerBtn = document.getElementById('random-player-btn'); const loadingIndicator = document.getElementById('loading-indicator');
+        const gameFiltersContainer = document.getElementById('game-filters');
+        const addPlayerBtn = document.getElementById('add-player-btn'); // New
+
+        // Front Page Elements
+        const initialButtons = document.getElementById('initial-buttons');
+        const adminLoginFields = document.getElementById('admin-login-fields');
+        const showAdminLoginBtn = document.getElementById('show-admin-login-btn');
+        const cancelAdminLoginBtn = document.getElementById('cancel-admin-login-btn');
+
+        // Modals & Forms
+        const loginForm = document.getElementById('login-form');
+        const guestLoginBtn = document.getElementById('guest-login');
+        const loginError = document.getElementById('login-error');
+        const updateModal = document.getElementById('updateModal'); const closeModalBtn = document.getElementById('closeModal');
+        const updateForm = document.getElementById('update-form'); const statusSelect = document.getElementById('modal-status');
+        const soldFields = document.getElementById('sold-fields'); const playerDetailModal = document.getElementById('playerDetailModal');
+        const closeDetailModalBtn = document.getElementById('closeDetailModal'); const messageModal = document.getElementById('messageModal');
+        const closeMessageModalBtn = document.getElementById('closeMessageModal');
+        const addPlayerModal = document.getElementById('addPlayerModal'); // New
+        const closeAddPlayerModalBtn = document.getElementById('closeAddPlayerModal'); // New
+        const addPlayerForm = document.getElementById('add-player-form'); // New
+
+        // --- Core Logic ---
+
+        // Show Admin Login Fields
+        showAdminLoginBtn.addEventListener('click', () => {
+            initialButtons.style.display = 'none';
+            adminLoginFields.style.display = 'block';
+            loginError.textContent = '';
+        });
+
+        // Hide Admin Login Fields (Go Back)
+        cancelAdminLoginBtn.addEventListener('click', () => {
+            adminLoginFields.style.display = 'none';
+            initialButtons.style.display = 'flex';
+            loginError.textContent = '';
+        });
+
+        // Handle Admin Login Submission
+        loginForm.addEventListener('submit', (e) => { e.preventDefault(); handleLogin(); });
+
+        // Handle Guest Login
+        guestLoginBtn.addEventListener('click', () => { isAdmin = false; console.log("Read-only access."); startApp(); });
+
+        function handleLogin() {
+            const id = document.getElementById('adminId').value;
+            const password = document.getElementById('adminPassword').value;
+            if (id === ADMIN_ID && password === ADMIN_PASSWORD) {
+                isAdmin = true; console.log("Admin access granted."); startApp();
+            } else { loginError.textContent = "Invalid credentials."; }
+        }
+
+        function startApp() {
+            frontPage.style.display = 'none';
+            mainAppContainer.style.display = 'flex';
+            loadingIndicator.style.display = 'block';
+            contentArea.innerHTML = '';
+            contentArea.appendChild(loadingIndicator);
+            initializeData();
+        }
+
+        async function initializeData() {
+             try {
+                console.log("Attempting sign-in..."); await signInAnonymously(auth); console.log("Sign-in OK. User:", auth.currentUser?.uid);
+                const playersCollectionPath = `/artifacts/${appId}/public/data/players`; console.log("Listening to:", playersCollectionPath);
+                const playersCollectionRef = collection(db, playersCollectionPath);
+
+                unsubscribe = onSnapshot(playersCollectionRef, (querySnapshot) => {
+                    console.log("Snapshot received. Empty:", querySnapshot.empty); initialLoadComplete = true; loadingIndicator.style.display = 'none';
+                    if (querySnapshot.empty) {
+                        console.log("No players found."); if (isAdmin) { initializePlayersFromLocal(playersCollectionRef); contentArea.innerHTML = `<p class="text-center p-8">Initializing database...</p>`; } else { contentArea.innerHTML = `<p class="text-center p-8">Auction not set up yet.</p>`; }
+                    } else { players = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); console.log(`Loaded ${players.length} players.`); render(); }
+                }, (error) => { initialLoadComplete = true; loadingIndicator.style.display = 'none'; console.error("Listener error:", error); contentArea.innerHTML = `<p class="text-red-400 p-8">Error connecting. Check console.</p>`; });
+            } catch (error) { initialLoadComplete = true; loadingIndicator.style.display = 'none'; console.error("Auth Error:", error); contentArea.innerHTML = `<p class="text-red-400 p-8">Auth failed. Check console.</p>`; }
+        }
+
+        async function initializePlayersFromLocal(collectionRef) {
+             console.log("Initializing players from local data START...");
+            const initialPlayersData = [ /* ... Player data remains the same ... */
+              { "id": "1", "name": "PLAYER 1", "games": "cricket", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "2", "name": "PLAYER 2", "games": "football", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "3", "name": "PLAYER 3", "games": "cricket", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "4", "name": "PLAYER 4", "games": "volleyball", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "5", "name": "PLAYER 5", "games": "volleyball", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "6", "name": "PLAYER 6", "games": "badminton", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "7", "name": "PLAYER 7", "games": "cricket", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "8", "name": "PLAYER 8", "games": "football", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "9", "name": "PLAYER 9", "games": "cricket", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "10", "name": "PLAYER 10", "games": "football", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "11", "name": "PLAYER 11", "games": "badminton", "base_points": 0, "image_url": DEFAULT_AVATAR },
+              { "id": "12", "name": "PLAYER 12", "games": "volleyball", "base_points": 0, "image_url": DEFAULT_AVATAR }
+            ];
+            try {
+                console.log("Creating write batch..."); const batch = writeBatch(db);
+                initialPlayersData.forEach(player => {
+                    const stringId = player.id.toString(); // Ensure ID is string
+                    const playerDocRef = doc(collectionRef, stringId);
+                    // Store the string ID also inside the document data for consistency
+                    const playerData = { ...player, id: stringId, status: 'Available', team: null, final_points: null, image_url: player.image_url || DEFAULT_AVATAR };
+                    batch.set(playerDocRef, playerData);
+                });
+                console.log("Committing batch..."); await batch.commit(); console.log("Successfully initialized players in Firestore.");
+            } catch (error) { console.error("Failed to initialize players:", error); contentArea.innerHTML = `<p class="text-red-400 p-8">Error loading initial data. Check console.</p>`; }
+        }
+
+        // --- RENDERING ---
+
+        function render() {
+            if (!initialLoadComplete) { console.log("Render skipped: initial load incomplete."); return; }
+            contentArea.innerHTML = ''; // Clear everything
+            calculateStatistics(); // Calculate before rendering UI parts
+            renderStatistics(); // Update stats panel
+            updateSidebarCounts(); // Update counts in nav
+            updateActiveNav(); updateAdminUI();
+
+            let filteredBySearch = players;
+            if (currentSearch) { filteredBySearch = players.filter(p => p.name.toLowerCase().includes(currentSearch.toLowerCase()) || (p.games && p.games.toLowerCase().includes(currentSearch.toLowerCase()))); }
+
+            // Apply Game Filter (only needed for 'all' view)
+            let playersToDisplay = filteredBySearch;
+            if (currentView === 'all' && currentGameFilter !== 'All') {
+                playersToDisplay = filteredBySearch.filter(p => p.games === currentGameFilter);
+            }
+
+            // Setup Title and Filters UI
+            viewTitleContainer.innerHTML = `<h2 id="view-title" class="text-3xl font-bold text-white mb-4 md:mb-0"></h2>`; const newViewTitle = document.getElementById('view-title');
+            gameFiltersContainer.style.display = currentView === 'all' ? 'flex' : 'none'; // Show/hide filters
+            if (currentView === 'all') { renderGameFilters(); } // Render filters if needed
+
+            // Render main content based on view
+            switch (currentView) {
+                case 'all': newViewTitle.textContent = 'All Players'; renderAllPlayers(playersToDisplay); break; // Use playersToDisplay
+                case 'unsold': newViewTitle.textContent = 'Unsold Players'; renderTable(players.filter(p => p.status === 'Unsold'), 'Unsold Players'); break; // Use original 'players'
+                case 'Renegades': case 'Titans': case 'Mavericks': case 'Spartans':
+                    const remaining = teamBudgets[currentView]?.remaining ?? TEAM_BUDGET; // Use calculated teamBudgets
+                    newViewTitle.innerHTML = `${currentView}'s Roster <span class="text-lg font-normal text-slate-300 ml-4">(Points Remaining: ${formatPoints(remaining)})</span>`;
+                    renderTable(players.filter(p => p.team === currentView), `${currentView}'s Players`); break; // Use original 'players'
+            }
+        }
+
+        function renderGameFilters() {
+            const uniqueGames = ['All', ...new Set(players.map(p => p.games).filter(Boolean))].sort(); // Get unique games + 'All'
+            gameFiltersContainer.innerHTML = ''; // Clear existing filters
+            uniqueGames.forEach(game => {
+                const button = document.createElement('button');
+                button.textContent = game;
+                button.dataset.game = game;
+                button.className = `filter-btn bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs font-medium py-1 px-3 rounded-full ${currentGameFilter === game ? 'active' : ''}`;
+                button.onclick = () => { currentGameFilter = game; render(); }; // Re-render on click
+                gameFiltersContainer.appendChild(button);
+            });
+        }
+
+
+        function renderAllPlayers(playerList) {
+             if (!initialLoadComplete) return;
+             if (playerList.length === 0) { contentArea.innerHTML = `<p class="text-center p-8">No players found or match filters.</p>`; return; } // Updated empty message
+             const grid = document.createElement('div'); grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6';
+             const sortedPlayers = [...playerList].sort((a, b) => { const statusOrder = { 'Available': 1, 'Sold': 2, 'Unsold': 3 }; return (statusOrder[a.status] || 99) - (statusOrder[b.status] || 99); });
+             sortedPlayers.forEach(player => {
+                const card = document.createElement('div'); card.className = 'bg-slate-800 rounded-lg shadow-md p-4 flex flex-col justify-between transition-transform hover:scale-105'; const statusClass = `status-${player.status ? player.status.toLowerCase() : 'unsold'}`;
+                card.innerHTML = `
+                    <div class="player-info-clickable ${player.status !== 'Sold' ? 'cursor-pointer' : ''}" data-id="${player.id}">
+                        <div class="flex items-center space-x-4 mb-4"> <img src="${player.image_url || DEFAULT_AVATAR}" alt="${player.name}" class="player-card-image w-16 h-16 rounded-full border-2 border-slate-600" onerror="this.src='${DEFAULT_AVATAR}'"> <div> <h3 class="text-lg font-bold text-white">${player.name}</h3> <p class="text-sm text-slate-400">${player.games || 'N/A'}</p> </div> </div>
+                        <div class="flex justify-between items-center text-sm mb-4"> <span class="text-slate-400">Base Points:</span> <span class="font-semibold text-white">${formatPoints(player.base_points)}</span> </div>
+                        <div class="flex justify-between items-center text-sm"> <span class="text-slate-400">Status:</span> <span class="px-3 py-1 text-xs font-semibold rounded-full ${statusClass}">${player.status || 'N/A'}</span> </div>
+                        ${player.status === 'Sold' ? `<div class="mt-2 text-sm text-center bg-slate-700/50 p-2 rounded-md"> Sold to <strong class="font-bold text-indigo-400">${player.team}</strong> for <strong class="text-white">${formatPoints(player.final_points)} points</strong> </div>` : ''}
+                    </div>
+                    ${isAdmin ? `<button data-id="${player.id}" class="update-btn mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"> Update Status </button>` : `<div class="mt-4 w-full text-center text-sm text-slate-500 py-2 px-4 rounded-lg border border-slate-700"> Read-only </div>`}
+                `; grid.appendChild(card);
+            }); contentArea.appendChild(grid);
+        }
+        function renderTable(playerList, title) {
+             if (!initialLoadComplete) return;
+             const isUnsoldTable = currentView === 'unsold'; let tableHTML = `<div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-700"><thead class="bg-slate-800"><tr><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Player</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Games</th><th class="px-6 py-3 text-right text-xs font-medium text-slate-300 uppercase tracking-wider">Base Points</th> ${!isUnsoldTable ? `<th class="px-6 py-3 text-right text-xs font-medium text-slate-300 uppercase tracking-wider">Final Bid Points</th>` : ''}</tr></thead><tbody class="bg-slate-900 divide-y divide-slate-800">`;
+             if (playerList.length > 0) { playerList.forEach(player => { tableHTML += `<tr class="hover:bg-slate-800/50"><td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white flex items-center"><img src="${player.image_url || DEFAULT_AVATAR}" alt="${player.name}" class="player-card-image w-8 h-8 rounded-full mr-3" onerror="this.src='${DEFAULT_AVATAR}'"> ${player.name}</td><td class="px-6 py-4 whitespace-nowrap text-sm text-slate-400">${player.games || 'N/A'}</td><td class="px-6 py-4 whitespace-nowrap text-right text-sm text-slate-400">${formatPoints(player.base_points)}</td> ${!isUnsoldTable ? `<td class="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-white">${formatPoints(player.final_points)}</td>` : ''}</tr>`; }); } else { tableHTML += `<tr><td colspan="${isUnsoldTable ? 3 : 4}" class="text-center py-8 text-slate-400">No players in this category.</td></tr>`; } tableHTML += `</tbody></table></div>`; contentArea.innerHTML = tableHTML;
+        }
+
+         // --- Statistics & Counts ---
+
+        function calculateStatistics() {
+            // Combined calculation for stats panel and budgets
+            teamBudgets = {}; // Recalculate everything related to teams
+            const stats = { total: players.length, available: 0, sold: 0, unsold: 0 };
+            const teamCounts = {}; const teamSpending = {};
+            TEAM_NAMES.forEach(name => {
+                teamCounts[name] = 0;
+                teamSpending[name] = 0;
+                teamBudgets[name] = { spent: 0, remaining: TEAM_BUDGET, count: 0 }; // Initialize structure for budgets and counts
+            });
+
+            for (const player of players) {
+                if (player.status === 'Available') stats.available++;
+                else if (player.status === 'Unsold') stats.unsold++;
+                else if (player.status === 'Sold' && player.team && TEAM_NAMES.includes(player.team)) {
+                    stats.sold++;
+                    teamCounts[player.team]++;
+                    const spent = player.final_points ?? 0;
+                    teamSpending[player.team] += spent;
+                    if (teamBudgets[player.team]) { // Check if team exists in budget object
+                       teamBudgets[player.team].spent += spent;
+                       teamBudgets[player.team].remaining -= spent;
+                       teamBudgets[player.team].count++; // Increment count here
+                    }
+                }
+            }
+            return { stats, teamCounts, teamSpending }; // Return necessary parts for rendering functions
+        }
+
+
+        function renderStatistics() {
+            const { stats } = calculateStatistics(); // Recalculate fresh stats including teamBudgets
+            document.getElementById('stat-total').textContent = stats.total;
+            document.getElementById('stat-available').textContent = stats.available;
+            document.getElementById('stat-sold').textContent = stats.sold;
+            document.getElementById('stat-unsold').textContent = stats.unsold;
+
+            const teamStatsContainer = document.getElementById('team-stats-container');
+            teamStatsContainer.innerHTML = ''; // Clear previous
+            TEAM_NAMES.forEach(name => {
+                const teamStatDiv = document.createElement('div');
+                teamStatDiv.className = 'flex justify-between text-xs';
+                teamStatDiv.innerHTML = `
+                     <span>${name}:</span>
+                     <span class="font-medium text-slate-200">${teamBudgets[name]?.count ?? 0} Pl / ${formatPoints(teamBudgets[name]?.spent ?? 0)} Pts</span>`;
+                teamStatsContainer.appendChild(teamStatDiv);
+            });
+        }
+
+
+         function updateSidebarCounts() {
+             TEAM_NAMES.forEach(name => {
+                const countElement = document.getElementById(`count-${name}`);
+                if (countElement) {
+                    countElement.textContent = teamBudgets[name]?.count ?? 0; // Get count from teamBudgets
+                }
+             });
+         }
+
+
+        // --- Event Handlers & Actions ---
+
+        navigation.addEventListener('click', e => { e.preventDefault(); const navLink = e.target.closest('.nav-item'); if (navLink) { currentView = navLink.dataset.view; render(); } });
+        searchBar.addEventListener('input', e => { currentSearch = e.target.value; render(); });
+        contentArea.addEventListener('click', e => { const updateBtn = e.target.closest('.update-btn'); if (isAdmin && updateBtn) { openUpdateModal(updateBtn.dataset.id); return; } const infoArea = e.target.closest('.player-info-clickable'); if (infoArea) { const player = players.find(p => p.id === infoArea.dataset.id); if (player && (player.status === 'Available' || player.status === 'Unsold')) { openPlayerDetailModal(player); } } }); // Compare string IDs
+        statusSelect.addEventListener('change', () => { soldFields.classList.toggle('hidden', statusSelect.value !== 'Sold'); });
+
+        updateForm.addEventListener('submit', async (e) => {
+            e.preventDefault(); console.log("Attempting to save player update...");
+            const playerId = document.getElementById('modal-player-id').value; const newStatus = statusSelect.value; const team = document.getElementById('modal-team').value; const pointsInput = document.getElementById('modal-points').value; const player = players.find(p => p.id === playerId); let points = null; // Compare string IDs
+            if (newStatus === 'Sold') {
+                if (!team) { showMessage("Please select a team."); return; } points = parseFloat(pointsInput);
+                if (pointsInput.trim() === '' || isNaN(points) || points < 0) { showMessage('Please enter a valid bid (0 or greater).'); return; }
+                if (points < player.base_points) { showMessage(`Bid cannot be less than base points (${formatPoints(player.base_points)}).`); return; }
+                calculateStatistics(); // Ensure teamBudgets is up-to-date
+                const currentTeamBudget = teamBudgets[team]?.remaining ?? TEAM_BUDGET;
+                const oldPoints = (player.team === team && player.status === 'Sold' && typeof player.final_points === 'number') ? player.final_points : 0;
+                const netPointsCost = points - oldPoints;
+                if (netPointsCost > currentTeamBudget) {
+                    showMessage(`Bid exceeds ${team}'s remaining budget (${formatPoints(currentTeamBudget)}).`);
+                    return;
+                }
+            }
+            let updatedData = { status: newStatus, team: newStatus === 'Sold' ? team : null, final_points: newStatus === 'Sold' ? points : null };
+            console.log("Data to save:", updatedData);
+            try {
+                const playerDocRef = doc(db, `/artifacts/${appId}/public/data/players`, playerId); await setDoc(playerDocRef, updatedData, { merge: true }); console.log("Player update successful!"); updateModal.style.display = 'none';
+            } catch (error) { console.error("Error updating player:", error); showMessage("Failed to update player. Check console."); }
+        });
+
+        // Add Player Button Listener
+        addPlayerBtn.addEventListener('click', () => {
+            if (!isAdmin) return;
+            addPlayerForm.reset(); // Clear the form
+            addPlayerModal.style.display = 'flex';
+        });
+
+        // Add Player Form Submission
+        addPlayerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            console.log("Attempting to add new player...");
+
+            const name = document.getElementById('add-player-name').value.trim();
+            const games = document.getElementById('add-player-games').value.trim();
+            const basePointsInput = document.getElementById('add-player-base-points').value;
+            const imageUrl = document.getElementById('add-player-image-url').value.trim();
+
+            if (!name || !games) {
+                showMessage("Player Name and Games are required.");
+                return;
+            }
+
+            const basePoints = parseInt(basePointsInput, 10);
+            if (isNaN(basePoints) || basePoints < 0) {
+                 showMessage("Base Points must be a valid number (0 or greater).");
+                 return;
+            }
+
+            const newPlayerId = crypto.randomUUID(); // Generate a unique string ID
+            const newPlayerData = {
+                id: newPlayerId, // Store the string ID also inside the document data
+                name: name,
+                games: games,
+                base_points: basePoints,
+                image_url: imageUrl || DEFAULT_AVATAR,
+                status: 'Available',
+                team: null,
+                final_points: null
+            };
+            console.log("New player data:", newPlayerData);
+
+            try {
+                // Use the UUID as the document ID in Firestore
+                const playerDocRef = doc(db, `/artifacts/${appId}/public/data/players`, newPlayerId);
+                await setDoc(playerDocRef, newPlayerData); // Don't use merge for new doc
+                console.log("New player added successfully!");
+                addPlayerModal.style.display = 'none';
+            } catch (error) {
+                console.error("Error adding new player:", error);
+                showMessage("Failed to add new player. Please try again. Check console.");
+            }
+        });
+
+
+        exportCsvBtn.addEventListener('click', exportToCsv);
+        closeModalBtn.addEventListener('click', () => updateModal.style.display = 'none');
+        closeAddPlayerModalBtn.addEventListener('click', () => addPlayerModal.style.display = 'none'); // Close Add Player Modal
+
+        window.addEventListener('click', (e) => {
+            if (e.target == updateModal) updateModal.style.display = 'none';
+            if (e.target == playerDetailModal) playerDetailModal.style.display = 'none';
+            if (e.target == messageModal) messageModal.style.display = 'none';
+            if (e.target == addPlayerModal) addPlayerModal.style.display = 'none'; // Close Add Player Modal on backdrop
+        });
+
+        closeDetailModalBtn.addEventListener('click', () => playerDetailModal.style.display = 'none');
+        document.getElementById('detail-update-btn').addEventListener('click', (e) => { const playerId = e.target.dataset.id; if (playerId) { playerDetailModal.style.display = 'none'; openUpdateModal(playerId); } });
+        randomPlayerBtn.addEventListener('click', pickRandomPlayer);
+        closeMessageModalBtn.addEventListener('click', () => messageModal.style.display = 'none');
+
+        // --- Helpers & Utils ---
+        function updateActiveNav() { document.querySelectorAll('.nav-item').forEach(item => { item.classList.toggle('active', item.dataset.view === currentView); }); }
+        function updateAdminUI() {
+            addPlayerBtn.style.display = isAdmin ? 'flex' : 'none'; // Show/hide add player btn
+            randomPlayerBtn.style.display = isAdmin ? 'flex' : 'none';
+            exportCsvBtn.style.display = isAdmin ? 'flex' : 'none';
+        }
+        function openPlayerDetailModal(player) {
+            if (!player) return; const detailImage = document.getElementById('detail-player-image'); detailImage.src = player.image_url || DEFAULT_AVATAR; detailImage.onerror = () => { detailImage.src = DEFAULT_AVATAR; }; document.getElementById('detail-player-name').textContent = player.name; document.getElementById('detail-player-games').textContent = player.games || 'N/A'; document.getElementById('detail-base-points').textContent = formatPoints(player.base_points); const statusEl = document.getElementById('detail-player-status'); statusEl.textContent = player.status; statusEl.className = `px-3 py-1 text-sm font-semibold rounded-full status-${player.status.toLowerCase()}`; const detailUpdateBtn = document.getElementById('detail-update-btn'); if (isAdmin) { detailUpdateBtn.style.display = 'block'; detailUpdateBtn.dataset.id = player.id; } else { detailUpdateBtn.style.display = 'none'; } playerDetailModal.style.display = 'flex';
+        }
+        function showMessage(message) { document.getElementById('message-text').textContent = message; messageModal.style.display = 'flex'; }
+        function pickRandomPlayer() {
+            const availablePlayers = players.filter(p => p.status === 'Available'); const unsoldPlayers = players.filter(p => p.status === 'Unsold'); let playerToShow = null;
+            if (availablePlayers.length > 0) { playerToShow = availablePlayers[Math.floor(Math.random() * availablePlayers.length)]; } else if (unsoldPlayers.length > 0) { playerToShow = unsoldPlayers[Math.floor(Math.random() * unsoldPlayers.length)]; }
+            if (playerToShow) { openPlayerDetailModal(playerToShow); } else { showMessage("All players are sold."); }
+        }
+        function openUpdateModal(playerId) {
+            // Firestore document IDs are strings, ensure we compare correctly
+            const player = players.find(p => p.id === playerId);
+            if (!player) { console.error("Player not found for ID:", playerId); return; } // Add error log
+            document.getElementById('modal-player-id').value = playerId;
+            document.getElementById('modal-title').textContent = `Update: ${player.name}`;
+            document.getElementById('modal-status').value = player.status;
+            document.getElementById('modal-team').value = player.team || '';
+            document.getElementById('modal-points').value = player.final_points ?? '';
+            soldFields.classList.toggle('hidden', player.status !== 'Sold');
+            updateModal.style.display = 'flex';
+        }
+        function exportToCsv() {
+            const headers = ['ID', 'Name', 'Games', 'Base Points', 'Status', 'Team', 'Final Points', 'Image URL']; const rows = players.map(p => [p.id, `"${p.name}"`, p.games || 'N/A', p.base_points, p.status, p.team || 'N/A', p.final_points ?? 'N/A', p.image_url || 'N/A']); let csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n" + rows.map(e => e.join(",")).join("\n"); const encodedUri = encodeURI(csvContent); const link = document.createElement("a"); link.setAttribute("href", encodedUri); link.setAttribute("download", "auction_results.csv"); document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+        function formatPoints(amount) { if (typeof amount !== 'number') return 'N/A'; return new Intl.NumberFormat('en-IN').format(amount); }
+
+        // --- START THE APP --- (Handled by front page buttons)
+    </script>
+</body>
+</html>
+
